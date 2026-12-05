@@ -9,12 +9,23 @@ risk_terms <- c("age_group", "gender", "race", "ethnicity",
                 "type_of_admission", "soi", "rom", "year_f")
 
 # Cells for one condition and set of years, keeping hospitals with at least
-# min_n patients. Risk adjusters become factors.
-prep_cells <- function(cells, cond, years, min_n = 30) {
+# min_n patients. Risk adjusters become factors; levels with fewer than
+# min_level patients (e.g. "Newborn" admissions among adults) are merged into
+# the most common level so the model stays well conditioned. Cells that become
+# identical after merging are re-collapsed.
+prep_cells <- function(cells, cond, years, min_n = 30, min_level = 200) {
   d <- data.table::as.data.table(cells)
   d <- d[condition == cond & year %in% years]
   keep <- d[, .(N = sum(n)), by = facility_id][N >= min_n, facility_id]
   d <- d[facility_id %in% keep]
+  for (v in setdiff(risk_terms, "year_f")) {
+    tot <- d[, .(N = sum(n)), by = c(v)]
+    rare <- tot[N < min_level][[v]]
+    if (length(rare)) data.table::set(d, i = which(d[[v]] %in% rare), j = v,
+                                      value = tot[which.max(N)][[v]])
+  }
+  keys <- setdiff(names(d), c("n", "deaths"))
+  d <- d[, .(n = sum(n), deaths = sum(deaths)), by = keys]
   d[, year_f := factor(year)]
   for (v in setdiff(risk_terms, "year_f")) data.table::set(d, j = v, value = factor(d[[v]]))
   d[, facility := factor(facility_id)]
@@ -80,9 +91,16 @@ classify <- function(est, se, level = 0.95) {
 rate_hospitals <- function(d, engine = "speedglm", models = c("fe", "re")) {
   out <- list()
   if ("fe" %in% models) {
-    X <- fe_design(d)
-    beta <- fit_fe_coef(X, d$deaths, d$n, engine)
-    e <- hospital_effects_fe(X, beta, d$n, d$facility)
+    # A hospital with no deaths (or only deaths) has an infinite fixed-effect
+    # estimate, which also makes "the average hospital" undefined. Such
+    # hospitals are left out of the fixed-effects fit and rated Not estimable.
+    tot <- d[, .(D = sum(deaths), N = sum(n)), by = facility]
+    sep <- as.character(tot[D == 0 | D == N, facility])
+    dfe <- if (length(sep)) droplevels(d[!facility %in% sep]) else d
+    X <- fe_design(dfe)
+    beta <- fit_fe_coef(X, dfe$deaths, dfe$n, engine)
+    e <- hospital_effects_fe(X, beta, dfe$n, dfe$facility)
+    if (length(sep)) e <- rbind(e, data.table::data.table(facility = sep, est = NA_real_, se = NA_real_))
     e[, `:=`(model = "fixed", rating = classify(est, se))]
     out$fe <- e
   }

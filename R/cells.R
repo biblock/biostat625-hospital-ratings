@@ -11,7 +11,7 @@ cohort_sql <- function(in_dir, conditions = sparcs_conditions) {
   sprintf("
   SELECT
     CASE apr_drg_code %s END AS condition,
-    facility_id,
+    CAST(CAST(facility_id AS INTEGER) AS VARCHAR) AS facility_id,  -- 2017+ IDs are zero-padded
     CAST(discharge_year AS INTEGER) AS year,
     age_group, gender, race, ethnicity, type_of_admission,
     apr_severity_of_illness_code AS soi,

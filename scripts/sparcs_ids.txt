@@ -1,0 +1,16 @@
+# year  Health Data NY dataset ID  (Hospital Inpatient Discharges (SPARCS De-Identified): <year>)
+2009 q6hk-esrj
+2010 mtfm-rxf4
+2011 pyhr-5eas
+2012 u4ud-w55t
+2013 npsr-cm47
+2014 rmwa-zns4
+2015 82xm-y6g8
+2016 gnzp-ekau
+2017 22g3-z7e7
+2018 yjgt-tq93
+2019 4ny4-j5zv
+2020 nxi5-zj9x
+2021 tg3i-cinn
+2022 5dtw-tffi
+2023 46xm-urtu

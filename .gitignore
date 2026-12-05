@@ -1,0 +1,12 @@
+# Raw and processed data are downloaded/built by the scripts, never committed.
+data/raw/
+data/processed/
+*.parquet
+*.csv
+!data/sample/*.csv
+.Rhistory
+.RData
+.Rproj.user/
+*.html
+report/*.pdf
+!report/final_report.pdf

@@ -44,11 +44,13 @@ build_select <- function(header, aliases = sparcs_aliases) {
 # Convert one yearly CSV to Parquet with the common schema (all text; types
 # are set when the analysis cohort is built). DuckDB streams the file, so
 # memory use stays well below the file size.
-ingest_year <- function(con, csv_path, out_path) {
-  header <- names(utils::read.csv(csv_path, nrows = 1, check.names = FALSE))
-  sql <- sprintf(
-    "COPY (SELECT\n  %s\nFROM read_csv('%s', header = true, all_varchar = true))
-     TO '%s' (FORMAT parquet, COMPRESSION zstd)",
+ingest_sql <- function(csv_path, out_path,
+                       header = names(utils::read.csv(csv_path, nrows = 1, check.names = FALSE))) {
+  sprintf(
+    "COPY (SELECT\n  %s\nFROM read_csv('%s', header = true, all_varchar = true))\n  TO '%s' (FORMAT parquet, COMPRESSION zstd);",
     build_select(header), csv_path, out_path)
-  DBI::dbExecute(con, sql)
+}
+
+ingest_year <- function(con, csv_path, out_path) {
+  DBI::dbExecute(con, ingest_sql(csv_path, out_path))
 }

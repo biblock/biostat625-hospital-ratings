@@ -1,6 +1,6 @@
 ---
 title: "How Reliable Are Hospital Performance Ratings? Evidence from 35 Million New York Hospital Discharges"
-author: "Billy Block and Philip [last name] — BIOSTAT 625, Fall 2026"
+author: "Billy Block and Philip Stafie — BIOSTAT 625"
 date: "GitHub: https://github.com/biblock/biostat625-hospital-ratings"
 output:
   pdf_document:

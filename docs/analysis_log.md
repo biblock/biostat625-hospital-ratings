@@ -93,8 +93,8 @@ Newest entries at the bottom.
 - Unit tests: 15 expectations in `tests/testthat/test_models.R`, all passing.
 
 ## Open items
-- Knit `report/report.Rmd` to PDF with LaTeX (not available in Claude's
-  environment; a Typst preview put it at ~4.5 pages) and confirm <= 5 pages.
+- Knit `report/report.Rmd` to PDF with LaTeX (not available on the machine that
+  ran the analysis; a Typst preview put it at ~4.5 pages) and confirm <= 5 pages.
 - Fill in the Contributions paragraph and Philip's name.
 - Optional: run `slurm/` jobs on Great Lakes (full bootstrap for all three
   conditions; scaling study) and add the scaling result.

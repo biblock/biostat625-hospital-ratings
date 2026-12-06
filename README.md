@@ -1,6 +1,7 @@
 # How reliable are hospital performance ratings?
 
-BIOSTAT 625 (Fall 2026) final project — Billy Block and Philip [last name].
+BIOSTAT 625 final project
+Billy Block and Philip Stafie.
 
 Public report cards label hospitals as better than, as expected, or worse than
 expected on risk-adjusted mortality, usually from a single 3-year period. We

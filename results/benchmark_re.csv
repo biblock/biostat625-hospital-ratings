@@ -1,0 +1,3 @@
+task,rows,seconds
+"shrinkage, glmer nAGQ=0, cells",81106,3.949
+"shrinkage, glmer nAGQ=1 (Laplace), cells",81106,200.765

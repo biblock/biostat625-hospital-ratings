@@ -10,8 +10,9 @@ risk_terms <- c("age_group", "gender", "race", "ethnicity",
 
 # Cells for one condition and set of years, keeping hospitals with at least
 # min_n patients. Risk adjusters become factors; levels with fewer than
-# min_level patients (e.g. "Newborn" admissions among adults) are merged into
-# the most common level so the model stays well conditioned. Cells that become
+# min_level patients (e.g. "Newborn" admissions among adults) or with no
+# deaths at all are merged into the most common level, so every coefficient
+# is finite and the model stays well conditioned. Cells that become
 # identical after merging are re-collapsed.
 prep_cells <- function(cells, cond, years, min_n = 30, min_level = 200) {
   d <- data.table::as.data.table(cells)
@@ -19,8 +20,8 @@ prep_cells <- function(cells, cond, years, min_n = 30, min_level = 200) {
   keep <- d[, .(N = sum(n)), by = facility_id][N >= min_n, facility_id]
   d <- d[facility_id %in% keep]
   for (v in setdiff(risk_terms, "year_f")) {
-    tot <- d[, .(N = sum(n)), by = c(v)]
-    rare <- tot[N < min_level][[v]]
+    tot <- d[, .(N = sum(n), D = sum(deaths)), by = c(v)]
+    rare <- tot[N < min_level | D == 0][[v]]
     if (length(rare)) data.table::set(d, i = which(d[[v]] %in% rare), j = v,
                                       value = tot[which.max(N)][[v]])
   }
@@ -68,7 +69,10 @@ hospital_effects_fe <- function(X, beta, n, facility) {
 }
 
 # Random-intercept (shrinkage) model. Hospital effects are the conditional
-# modes (empirical Bayes estimates) with their conditional SDs.
+# modes (empirical Bayes estimates) with their conditional SDs. nAGQ = 0
+# (penalized quasi-likelihood-style fit) is fast and, with ~100+ deaths per
+# hospital, gives the same effects as the Laplace fit (nAGQ = 1) at ~1/100th
+# of the time (checked in scripts/04_benchmark.R).
 fit_re <- function(d) {
   terms <- risk_terms[vapply(risk_terms, function(v) nlevels(droplevels(d[[v]])) > 1, logical(1))]
   f <- stats::reformulate(c(terms, "(1 | facility)"), response = "cbind(deaths, n - deaths)")
@@ -88,7 +92,9 @@ classify <- function(est, se, level = 0.95) {
 }
 
 # One complete rating run: fixed effects and shrinkage, classified.
-rate_hospitals <- function(d, engine = "speedglm", models = c("fe", "re")) {
+# engine = "sparse" (default) uses the sparse IRLS in R/fast_fit.R; the others
+# ("glm", "speedglm", "fastglm") use a dense design matrix.
+rate_hospitals <- function(d, engine = "sparse", models = c("fe", "re")) {
   out <- list()
   if ("fe" %in% models) {
     # A hospital with no deaths (or only deaths) has an infinite fixed-effect
@@ -97,9 +103,15 @@ rate_hospitals <- function(d, engine = "speedglm", models = c("fe", "re")) {
     tot <- d[, .(D = sum(deaths), N = sum(n)), by = facility]
     sep <- as.character(tot[D == 0 | D == N, facility])
     dfe <- if (length(sep)) droplevels(d[!facility %in% sep]) else d
-    X <- fe_design(dfe)
-    beta <- fit_fe_coef(X, dfe$deaths, dfe$n, engine)
-    e <- hospital_effects_fe(X, beta, dfe$n, dfe$facility)
+    if (engine == "sparse") {
+      X <- fe_design_sparse(dfe)
+      fit <- irls_sparse(X, dfe$deaths, dfe$n)
+      e <- hospital_effects_sparse(fit, dfe$facility)
+    } else {
+      X <- fe_design(dfe)
+      beta <- fit_fe_coef(X, dfe$deaths, dfe$n, engine)
+      e <- hospital_effects_fe(X, beta, dfe$n, dfe$facility)
+    }
     if (length(sep)) e <- rbind(e, data.table::data.table(facility = sep, est = NA_real_, se = NA_real_))
     e[, `:=`(model = "fixed", rating = classify(est, se))]
     out$fe <- e

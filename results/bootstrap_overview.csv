@@ -1,0 +1,7 @@
+condition,era,model,B,hospitals,pct_confident,median_p_same,flagged_p_same,median_rank_width
+heart_failure,2021-2023,fixed,500,170,40.6,0.86,0.91,63.05
+heart_failure,2021-2023,shrinkage,500,173,47.4,0.88,0.95,65.05
+pneumonia,2021-2023,fixed,500,167,35.9,0.83,0.78,74.525
+pneumonia,2021-2023,shrinkage,500,174,46.6,0.88,0.9,81
+sepsis,2021-2023,fixed,1000,174,56.3,0.93,0.99,32.0125
+sepsis,2021-2023,shrinkage,1000,175,56,0.94,1,33

@@ -1,0 +1,5 @@
+task,rows,seconds
+"fixed effects, glm, patients",352292,129.15
+"fixed effects, speedglm, patients",352292,14.531
+"fixed effects, fastglm, patients",352292,11.606
+"fixed effects, sparse IRLS, patients",352292,1.83799999999999

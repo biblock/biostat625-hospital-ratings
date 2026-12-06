@@ -1,0 +1,3 @@
+task,rows,seconds
+"20 bootstrap replicates, 1 core(s)",20,53.888
+"20 bootstrap replicates, 2 core(s)",20,30.719

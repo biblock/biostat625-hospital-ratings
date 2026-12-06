@@ -12,7 +12,7 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 files <- list.files(raw_dir, pattern = "\\.csv$", full.names = TRUE)
 files <- files[grepl("\\d{4}", basename(files))]
 
-con <- DBI::dbConnect(duckdb::duckdb())
+con <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))
 DBI::dbExecute(con, "SET memory_limit = '2GB'")
 
 for (f in files) {

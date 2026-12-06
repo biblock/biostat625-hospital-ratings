@@ -70,3 +70,31 @@ Newest entries at the bottom.
   625000 + b, so chunks (SLURM array tasks) combine exactly. 1,000 replicates
   for sepsis, 500 each for heart failure and pneumonia, run here on 2 cores
   (~1.3 s per sepsis replicate).
+- Risk strata (`08_risk_strata.R`): low-risk patients (APR risk of mortality
+  minor/moderate) rarely die, so only 7-19 hospitals per condition can be
+  flagged on them and kappa is uninformative; the report uses the Spearman
+  correlation of shrinkage effects instead.
+
+## 2026-12-05 — Results checks and fixes
+- Benchmarks rerun after the IRLS step-halving change (`results/benchmark_*.csv`).
+  All four engines give the same fitted log-odds (max difference < 1e-9).
+- Report numbers are computed inline from `results/*.csv`; a text-matching
+  bug (`"glm, patients"` also matched `"speedglm, patients"`) was found by
+  rendering and fixed to exact task names.
+- Removed an untested claim about Great Lakes run time; Great Lakes scripts
+  are provided but have not been run yet.
+- `results/boot_timing.csv`: the first two sepsis chunks (replicates 1-500)
+  ran before timing was logged; their times (340 s, 327 s) were added by hand
+  from the console output.
+- Figures checked visually; fixed clipped labels (Fig 1), overlapping axis
+  labels (Fig 3), and blank bars in Fig 2 (replicates in which a small
+  hospital had zero deaths are now shown as "Not estimable").
+- References [3] and [5] checked against the publishers' records.
+- Unit tests: 15 expectations in `tests/testthat/test_models.R`, all passing.
+
+## Open items
+- Knit `report/report.Rmd` to PDF with LaTeX (not available in Claude's
+  environment; a Typst preview put it at ~4.5 pages) and confirm <= 5 pages.
+- Fill in the Contributions paragraph and Philip's name.
+- Optional: run `slurm/` jobs on Great Lakes (full bootstrap for all three
+  conditions; scaling study) and add the scaling result.

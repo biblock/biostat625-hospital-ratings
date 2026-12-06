@@ -14,13 +14,12 @@ header-includes:
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_knit$set(root.dir = "..")
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, fig.align = "center")
 ```
 
 ```{r data}
 suppressPackageStartupMessages(library(data.table))
-rd <- function(f) fread(file.path("results", f), colClasses = list(character = "facility"))
+rd <- function(f) fread(file.path("..", "results", f), colClasses = list(character = "facility"))   # paths relative to report/
 dy <- rd("descriptives_by_year.csv"); de <- rd("descriptives_by_era.csv")
 se <- rd("stability_eras.csv"); sp <- rd("stability_pairs.csv"); tr <- rd("test_retest.csv")
 bo <- rd("bootstrap_overview.csv"); bs <- rd("bootstrap_summary.csv"); rs <- rd("risk_strata.csv")
@@ -30,16 +29,24 @@ f1 <- function(x) formatC(x, format = "f", digits = 1); f2 <- function(x) format
 big <- function(x) format(x, big.mark = ",")
 n_discharges <- 35360719
 sep_e2 <- de[condition == "sepsis" & era == "2021-2023"]
-sec <- function(pat) bm[grepl(pat, task, fixed = TRUE), seconds]
+sec <- function(task_name) bm[task == task_name, seconds]
 trm <- tr[, .(kappa = mean(kappa), spearman = mean(spearman), pct_same = mean(pct_same)), by = .(condition, model)]
 k <- function(tab, cond, m, col = "kappa") tab[condition == cond & model == m][[col]]
 flag_e2 <- re_[condition == "sepsis" & era == "2021-2023" & model == "shrinkage", mean(rating != "Expected")]
 bo_s <- bo[condition == "sepsis"]
+t_glm_pt <- sec("fixed effects, glm, patients"); t_sparse_cell <- sec("fixed effects, sparse IRLS, cells")
+t_1core <- sec("20 bootstrap replicates, 1 core(s)"); t_2core <- sec("20 bootstrap replicates, 2 core(s)")
+bt <- rd("boot_timing.csv")
+# Share of the observed period-to-period disagreement (1 - kappa) that the
+# no-true-change simulation reproduces, per condition (shrinkage model).
+noise_share <- merge(se[model == "shrinkage", .(condition, k_obs = kappa)],
+                     trm[model == "shrinkage", .(condition, k_rt = kappa)], by = "condition")[, share := (1 - k_rt) / (1 - k_obs)]
+dk <- dcast(se, condition ~ model, value.var = "kappa")[, diff := shrinkage - fixed]
 # PDF figures for the PDF report, PNG for any other output format.
 fig <- function(name) knitr::include_graphics(sprintf("../figures/%s.%s", name, if (knitr::is_latex_output()) "pdf" else "png"))
 ```
 
-**Abstract.** Public report cards label hospitals as better than, as expected, or worse than expected on risk-adjusted mortality, usually from a single three-year period. We asked how much of that label is signal. Using all `r big(n_discharges)` New York State inpatient discharges from 2009–2023 (SPARCS), we rated hospitals on in-hospital mortality for sepsis, heart failure and pneumonia with fixed-effects and shrinkage (random-intercept) logistic models, and reran the entire pipeline under 1,000 within-hospital bootstrap replicates, in sliding windows, and in simulations where no hospital truly changes. Collapsing patients into covariate cells and fitting with a sparse-matrix IRLS cut one model fit from `r f1(sec("glm, patients"))` s to `r f2(sec("sparse IRLS, cells"))` s, which made these thousands of refits practical. Between consecutive periods ratings agreed only modestly (sepsis kappa `r f2(k(se, "sepsis", "fixed"))`–`r f2(k(se, "sepsis", "shrinkage"))`), and even with no true change the method itself reaches only kappa `r f2(k(trm, "pneumonia", "shrinkage"))`–`r f2(k(trm, "sepsis", "shrinkage"))`. Shrinkage helped little. A single-period rating should be reported with its uncertainty.
+**Abstract.** Public report cards label hospitals as better than, as expected, or worse than expected on risk-adjusted mortality, usually from a single three-year period. We asked how much of that label is signal. Using all `r big(n_discharges)` New York State inpatient discharges from 2009–2023 (SPARCS), we rated hospitals on in-hospital mortality for sepsis, heart failure and pneumonia with fixed-effects and shrinkage (random-intercept) logistic models, and reran the entire pipeline under 1,000 within-hospital bootstrap replicates, in sliding windows, and in simulations where no hospital truly changes. Collapsing patients into covariate cells and fitting with a sparse-matrix IRLS cut one model fit from `r f1(t_glm_pt)` s to `r f2(t_sparse_cell)` s, which made these thousands of refits practical. Between consecutive periods ratings agreed only modestly (sepsis kappa `r f2(k(se, "sepsis", "fixed"))`–`r f2(k(se, "sepsis", "shrinkage"))`), and even with no true change the method itself reaches only kappa `r f2(k(trm, "pneumonia", "shrinkage"))`–`r f2(k(trm, "sepsis", "shrinkage"))`. Shrinkage helped little. A single-period rating should be reported with its uncertainty.
 
 # Introduction
 
@@ -69,7 +76,7 @@ fig("fig1_trends")
 fig("fig2_bootstrap")
 ```
 
-**Ratings change between periods, partly by chance.** Table 1 and Figure 3 compare periods. Between eras, kappa was `r f2(min(se$kappa))`–`r f2(max(se$kappa))` and only `r round(min(se$pct_same))`–`r round(max(se$pct_same))`% of hospitals kept their label. Consecutive 3-year windows were similar throughout 2009–2023. In the test-retest simulation — no hospital changes at all — kappa was only `r f2(min(trm$kappa))`–`r f2(max(trm$kappa))`, lowest for pneumonia, the smallest cohort. Roughly half of the disagreement between real periods is therefore what the method produces from binomial noise alone. Shrinkage raised kappa by at most a few hundredths and not consistently.
+**Ratings change between periods, partly by chance.** Table 1 and Figure 3 compare periods. Between eras, kappa was `r f2(min(se$kappa))`–`r f2(max(se$kappa))` and only `r round(min(se$pct_same))`–`r round(max(se$pct_same))`% of hospitals kept their label. Consecutive 3-year windows were similar throughout 2009–2023. In the test-retest simulation — no hospital changes at all — kappa was only `r f2(min(trm$kappa))`–`r f2(max(trm$kappa))`, lowest for pneumonia, the smallest cohort. Measured as $1-\kappa$, the disagreement produced by binomial noise alone is `r round(100*noise_share[condition == "sepsis", share])`% (sepsis), `r round(100*noise_share[condition == "heart_failure", share])`% (heart failure) and `r round(100*noise_share[condition == "pneumonia", share])`% (pneumonia) of the disagreement between the real eras. Shrinkage changed between-era kappa by `r sprintf("%+.2f", min(dk$diff))` to `r sprintf("%+.2f", max(dk$diff))` relative to fixed effects, and by about `r f2(mean(sp[model == "shrinkage", kappa]) - mean(sp[model == "fixed", kappa]))` on average across consecutive windows.
 
 ```{r tab1}
 tab <- merge(se[, .(condition, model, hospitals, pct_same, kappa, spearman)],
@@ -87,9 +94,9 @@ knitr::kable(tab[, .(Condition = condition, Model = model, Hospitals = hospitals
 fig("fig3_stability")
 ```
 
-**High- and low-risk patients rank hospitals differently.** Rating hospitals separately on high- and low-risk patients gave Spearman correlations of `r f2(min(rs$spearman))`–`r f2(max(rs$spearman))` and kappa `r f2(min(rs$kappa))`–`r f2(max(rs$kappa))`: a hospital's label depends on which patients it is judged on.
+**High- and low-risk patients rank hospitals differently.** Rating hospitals separately on high-risk (major/extreme) and low-risk patients, the shrinkage effects correlated only `r f2(min(rs[model == "shrinkage", spearman]))`–`r f2(max(rs[model == "shrinkage", spearman]))` (Spearman) across conditions. Low-risk patients rarely die, so few hospitals can be flagged on them (`r min(rs[model == "shrinkage", flagged_2])`–`r max(rs[model == "shrinkage", flagged_2])` per condition), and a hospital's standing depends on which patients it is judged on.
 
-**Computation.** Figure 4 shows one fixed-effects fit for sepsis 2021–2023. Collapsing to cells and fitting a sparse IRLS together are about `r round(sec("glm, patients") / sec("sparse IRLS, cells"))` times faster than `glm` on patient rows, with identical estimates. A full rating run (both models) takes about 2.6 s on one core; 20 bootstrap replicates took `r f1(sec("1 core"))` s on one core and `r f1(sec("2 core"))` s on two (speed-up `r f2(sec("1 core") / sec("2 core"))`). The 2,000 bootstrap replicates and 30 windows above ran in about 50 minutes on a 2-core machine; the SLURM array in the repository runs 1,000 replicates per condition on Great Lakes in a few minutes.
+**Computation.** Figure 4 shows one fixed-effects fit for sepsis 2021–2023. Collapsing to cells and fitting with sparse IRLS together are about `r round(t_glm_pt / t_sparse_cell)` times faster than `glm` on patient rows, with identical fitted values (largest difference $<10^{-9}$). A full bootstrap replicate (resample, both models, rerate) takes `r f1(t_1core / 20)` s on one core; 20 replicates took `r f1(t_1core)` s on one core and `r f1(t_2core)` s on two (speed-up `r f2(t_1core / t_2core)`). All `r big(sum(bt$B))` bootstrap replicates ran in `r round(sum(bt$seconds) / 60)` minutes on a 2-core machine. The repository includes a SLURM array job that splits the same replicates across Great Lakes nodes, and a scaling script (1–32 cores).
 
 ```{r fig4, fig.cap="Time for one fixed-effects fit (sepsis 2021--2023) by method and data layout.", out.width="55%"}
 fig("fig4_benchmark")
@@ -97,7 +104,7 @@ fig("fig4_benchmark")
 
 # Discussion and limitations
 
-Single-period mortality ratings for common conditions are far less stable than their confident labels suggest. A large share of period-to-period change is what the rating method generates from chance, and shrinkage — often proposed as the fix — barely changes stability once hospitals have hundreds of cases. Report cards should show each hospital's probability of each label (as in Figure 2) rather than a single label. **Limitations.** SPARCS has no present-on-admission flag, so APR risk of mortality can partly reflect complications that occur in hospital; coding practice (especially for sepsis) varies across hospitals and over time and can masquerade as quality; in-hospital death ignores deaths after discharge; and the test-retest simulation assumes the fitted model is correct. Findings are for New York only.
+Single-period mortality ratings for common conditions are far less stable than their confident labels suggest. A large share of period-to-period change is what the rating method generates from chance, and shrinkage — often proposed as the fix — barely changes stability once hospitals have hundreds of cases. Report cards should show each hospital's probability of each label (as in Figure 2) rather than a single label. **Limitations.** SPARCS has no present-on-admission flag, so APR risk of mortality can partly reflect complications that occur in hospital; coding practice (especially for sepsis) varies across hospitals and over time and can masquerade as quality; in-hospital death ignores deaths after discharge; the test-retest simulation assumes the fitted model is correct; and the standard bootstrap gives only approximate rank intervals [5]. Findings are for New York only.
 
 **Contributions.** Billy Block: [to be written]. Philip [last name]: [to be written].
 

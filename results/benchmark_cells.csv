@@ -1,0 +1,5 @@
+task,rows,seconds
+"fixed effects, glm, cells",81106,14.928
+"fixed effects, speedglm, cells",81106,3.428
+"fixed effects, fastglm, cells",81106,2.62
+"fixed effects, sparse IRLS, cells",81106,0.419000000000001

@@ -1,6 +1,8 @@
 # Unit tests: run from the repo root with
 #   Rscript -e 'testthat::test_dir("tests/testthat")'
-source(file.path("..", "..", "R", "setup.R"), chdir = TRUE)
+old_wd <- setwd(file.path("..", ".."))       # repo root, where R/setup.R expects to run
+source("R/setup.R"); source("R/ingest.R")
+setwd(old_wd)
 
 # Small simulated dataset: 30 hospitals with known effects.
 sim_patients <- function(seed = 1, K = 30, N = 15000) {

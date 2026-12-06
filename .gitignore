@@ -14,4 +14,7 @@ report/*.pdf
 # Bootstrap replicates are large; the summary CSVs are committed instead.
 results/boot/
 logs/*.out
-dev/preview*
+dev/preview.*
+dev/preview_template.typ
+!results/*.csv
+dev/page-*.png

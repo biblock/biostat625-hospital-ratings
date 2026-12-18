@@ -23,7 +23,7 @@ boot_replicate <- function(u) {
 
 # Run B replicates of rate_hospitals(); returns one row per hospital x model x
 # replicate. Seeds are set per replicate so any replicate can be reproduced,
-# and so replicates can be split across SLURM array tasks.
+# and so replicates can be split across separate runs.
 run_bootstrap <- function(d, B, seed0 = 625L, start = 1L, ...) {
   u <- boot_units(d)
   data.table::rbindlist(lapply(start:(start + B - 1L), function(b) {

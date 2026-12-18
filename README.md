@@ -10,9 +10,10 @@ million New York State inpatient discharges from 2009–2023 (SPARCS). For
 sepsis, heart failure and pneumonia we rate hospitals with fixed-effects and
 shrinkage (random-intercept) logistic models, then rerun the whole rating
 pipeline under 1,000 bootstrap replicates, in sliding time windows, and in
-simulations where no hospital truly changes.
+simulations where no hospital truly changes. We also check whether ratings
+treat small hospitals differently.
 
-- **Report:** `report/report.Rmd` (knit to PDF)
+- **Report:** [`report/final_report.pdf`](report/final_report.pdf) (source: `report/report.Rmd`)
 - **Decisions and changes, step by step:** [`docs/analysis_log.md`](docs/analysis_log.md)
 - **Results (small CSVs, committed):** `results/` · **Figures:** `figures/`
 
@@ -35,19 +36,18 @@ Run everything from the repo root.
 | 3. Descriptives | `Rscript scripts/03_descriptives.R` | `results/descriptives_*.csv` | ~10 s |
 | 4. Benchmark | `Rscript scripts/04_benchmark.R cells` (also `patients`, `re`, `parallel`) | `results/benchmark_*.csv` | 1–5 min each |
 | 5. Stability | `Rscript scripts/05_stability.R` | `results/ratings_*.csv`, `stability_*.csv`, `test_retest.csv` | ~3 min |
-| 6. Bootstrap | `Rscript scripts/06_bootstrap.R sepsis 2021-2023 1000` | `results/boot/*.csv.gz` | ~20 min on 2 cores |
+| 6. Bootstrap | `Rscript scripts/06_bootstrap.R sepsis 2021-2023 1000` (repeat for `heart_failure`, `pneumonia`) | `results/boot/*.csv.gz` | ~22 / 10 / 6 min on 2 cores |
 | 7. Summarise | `Rscript scripts/07_summarise_bootstrap.R` | `results/bootstrap_*.csv` | ~10 s |
 | 8. Risk strata | `Rscript scripts/08_risk_strata.R` | `results/risk_strata.csv` | ~30 s |
+| 10. Hospital size | `Rscript scripts/10_volume.R` | `results/volume_groups.csv`, `volume_effect.csv` | ~15 s |
 | 9. Figures | `Rscript scripts/09_figures.R` | `figures/*.pdf`, `*.png` | ~10 s |
 | Report | `Rscript -e 'rmarkdown::render("report/report.Rmd")'` | `report/report.pdf` | |
 
 \*On a 2-core machine.
 
-**On Great Lakes:** `bash slurm/setup_greatlakes.sh` once (packages, data,
-cells), then `sbatch --account=<acct> --export=ALL,COND=sepsis slurm/bootstrap_array.sbatch`
-(20 array tasks × 50 replicates), and `bash slurm/submit_scaling.sh <acct>` for
-the parallel-scaling timings. Bootstrap replicates are seeded by number, so
-any split across cores or tasks gives the same result.
+Bootstrap replicates are seeded by number, so any split across runs or cores
+gives the same result (e.g. `06_bootstrap.R sepsis 2021-2023 500 501` runs
+replicates 501-1000).
 
 **Tests:** `Rscript -e 'testthat::test_dir("tests/testthat")'`
 

@@ -2,7 +2,7 @@
 # Bootstrap of the full rating pipeline for one condition and era: resample
 # patients within each hospital, refit both models, rerate every hospital.
 # Replicates are numbered and seeded individually, so a run can be split into
-# chunks (e.g. SLURM array tasks) and the chunks combined afterwards.
+# chunks (e.g. separate runs) and the chunks combined afterwards.
 # Usage: Rscript scripts/06_bootstrap.R <condition> <era> <B> [start] [cores]
 #   e.g. Rscript scripts/06_bootstrap.R sepsis 2021-2023 250 1 2
 # Output: results/boot/<condition>_<era>_<start>.csv.gz (one row per hospital x model x replicate)

@@ -3,7 +3,6 @@ data/raw/
 data/processed/
 *.parquet
 *.csv
-!data/sample/*.csv
 .Rhistory
 .RData
 .Rproj.user/
@@ -15,3 +14,4 @@ report/*.pdf
 results/boot/
 logs/*.out
 !results/*.csv
+.DS_Store

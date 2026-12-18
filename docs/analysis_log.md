@@ -92,9 +92,30 @@ Newest entries at the bottom.
 - References [3] and [5] checked against the publishers' records.
 - Unit tests: 15 expectations in `tests/testthat/test_models.R`, all passing.
 
+## 2026-12-15 — Presentation feedback and wrap-up
+- Feedback at the class presentation: check for systematic bias against
+  smaller hospitals. New script `scripts/10_volume.R` (2021-2023): hospitals
+  split into volume thirds within each condition; compares flag rates, pooled
+  observed/expected deaths (expected from the risk model with no hospital
+  term), bootstrap and between-era stability by size, and the coefficient of
+  log2(volume) added to the shrinkage model as a hospital-level covariate.
+- Result: small hospitals have higher risk-adjusted mortality (O/E above 1 in
+  all three conditions; OR per doubling of volume 0.73-0.87, p < 1e-5), are
+  flagged Worse more often and Better rarely. Shrinkage toward one statewide
+  mean pulls them toward a level below their group's mortality (the bias
+  described by Silber et al. 2010, Health Serv Res 45:1148-1167). Small
+  hospitals' patients are coded as lower risk yet die more often, so the gap
+  may be quality or incomplete severity coding; the data cannot separate them.
+- Bootstrap: 500 more replicates for heart failure and pneumonia
+  (replicates 501-1000), so all three conditions now have 1,000, as the report
+  states. Summaries and figures rerun.
+- Removed the unused `data/sample/` CSV and the never-run Great Lakes
+  (SLURM) scripts; all analyses ran on a 2-core machine. Report: Contributions and GenAI
+  disclosure filled in; hospital-size paragraph and Table 2 added.
+
+- Report knitted with LaTeX (pdflatex) to `report/final_report.pdf`: 5 pages.
+  To fit the new section, Figure 4 (timing plot) was replaced by the same
+  timings in the text; the plot is still produced in `figures/`.
+
 ## Open items
-- Knit `report/report.Rmd` to PDF with LaTeX (not available on the machine that
-  ran the analysis; a Typst preview put it at ~4.5 pages) and confirm <= 5 pages.
-- Fill in the Contributions paragraph and Philip's name.
-- Optional: run `slurm/` jobs on Great Lakes (full bootstrap for all three
-  conditions; scaling study) and add the scaling result.
+- None.
